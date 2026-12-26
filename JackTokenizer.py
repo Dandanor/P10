@@ -52,5 +52,17 @@ class JackTokenizer:
             case _:
                 return "IDENTIFIER"
 
-    
-    
+    def keyWord(self):
+        return self.curtoken
+
+    def symbol(self):
+        return self.curtoken
+
+    def identifier(self):
+        return self.curtoken
+
+    def intVal(self):
+        return int(self.curtoken)
+
+    def stringVal(self):
+        return self.curtoken[1:len(self.curtoken)-1]
