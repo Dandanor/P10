@@ -7,8 +7,50 @@ class JackTokenizer:
         self.curindex = 0
 
     def hasMoreTokens(self):
-        if(self.curindex<len(self.text)):
-            return True
-        return False
+        self.skipToNextToken()
+        return self.curindex < len(self.text)
 
-    def
+    def advance(self):
+        self.skipToNextToken()
+        starti = self.curindex
+        c = self.text[starti]
+        if c in "{}()[].,;+-*/&|<>=~": #symbol
+            self.curindex+=1
+        elif c =='"': #stringConstant
+            self.curindex+=1
+            while(self.text[self.curindex]!='"'):
+                self.curindex+=1
+            self.curindex+=1
+        else: #keyword or integerConstant or identifier
+            while self.curindex < len(self.text) and (self.text[self.curindex].isalnum() or self.text[self.curindex] == "_"):
+                self.curindex+=1
+        self.curtoken = self.text[starti:self.curindex]
+
+    def skipToNextToken(self): ##helper
+        while self.curindex < len(self.text):
+            if self.text[self.curindex].isspace():
+                self.curindex +=1
+            elif self.text.startswith("//", self.curindex):
+                while self.curindex < len(self.text) and self.text[self.curindex] != "\n":
+                    self.curindex +=1
+            elif self.text.startswith("/*",self.curindex):
+                self.curindex = self.text.find("*/",self.curindex) + 2
+            else:
+                break
+
+    def tokenType(self):
+        token = self.curtoken
+        match token:
+            case 'class'|'constructor'|'function'|'method'|'field'|'static'|'var'|'int'|'char'|'boolean'|'void'|'true'|'false'|'null'|'this'|'let'|'do'|'if'|'else'|'while'|'return':
+                return "KEYWORD"
+            case '{' | '}' | '(' | ')' | '[' | ']' | '.' | ',' | ';' | '+' | '-' | '*' |'/' | '&' | '|' | '<' | '>' | '=' | '~':
+                return "SYMBOL"
+            case _ if token.startswith('"'):
+                return "STRING_CONST"
+            case _ if token.isdigit():
+                return "INT_CONST"
+            case _:
+                return "IDENTIFIER"
+
+    
+    
