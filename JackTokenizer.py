@@ -10,3 +10,5 @@ class JackTokenizer:
         if(self.curindex<len(self.text)):
             return True
         return False
+
+    def
