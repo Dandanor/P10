@@ -1,5 +1,5 @@
 from JackTokenizer import JackTokenizer
-from JackAnalyer import writeToken
+from JackAnalyzer import writeToken
 class CompilationEngine:
     def __init__(self,tokenizer:JackTokenizer,out):
         self.tokenizer = tokenizer
@@ -22,3 +22,28 @@ class CompilationEngine:
             self.compileSubroutine()
         self.process() ##}
         self.out.write("</class>\n")
+
+    def compileClassVarDec(self):
+        self.out.write("<classVarDec>\n")
+        self.process() #field/static
+        self.process() #type
+        self.process() #first variable name
+        while self.tokenizer.curtoken == ',':
+            self.process() #,
+            self.process() #varname
+        self.process() #;
+        self.out.write("</classVarDec>\n")
+
+    def compileSubroutine(self):
+        self.out.write("<subroutineDec>\n")
+        self.process() #method/function/constructor
+        self.process() #type
+        self.process() #funcname
+        self.process() #(
+        self.compileParameterList() #between ()
+        self.process() #)
+        self.compileSubroutineBody() #function body
+        self.out.write("</subroutineDec>\n")
+
+    def compileParameterList(self):
+        
