@@ -1,5 +1,27 @@
 from JackTokenizer import JackTokenizer
-from JackAnalyzer import writeToken
+
+def writeToken(tokenizer: JackTokenizer,out):
+    match tokenizer.tokenType():
+        case "KEYWORD":
+            tag = "keyword"
+            value = tokenizer.keyWord()
+        case "SYMBOL":
+            tag = "symbol"
+            value = tokenizer.symbol()
+        case "IDENTIFIER":
+            tag = "identifier"
+            value = tokenizer.identifier()
+        case "INT_CONST":
+            tag = "integerConstant"
+            value = str(tokenizer.intVal())
+        case "STRING_CONST":
+            tag = "stringConstant"
+            value = tokenizer.stringVal()
+    value = value.replace("&", "&amp;")
+    value = value.replace("<", "&lt;")
+    value = value.replace(">", "&gt;")
+    out.write(f"<{tag}> {value} </{tag}>\n")
+
 class CompilationEngine:
     def __init__(self,tokenizer:JackTokenizer,out):
         self.tokenizer = tokenizer
@@ -49,7 +71,7 @@ class CompilationEngine:
         self.out.write("<parameterList>\n")
         while self.tokenizer.curtoken != ")":
             self.process()
-        self.out.write("</paramaterList>\n")
+        self.out.write("</parameterList>\n")
 
     def compileSubroutineBody(self):
         self.out.write("<subroutineBody>\n")
@@ -153,3 +175,31 @@ class CompilationEngine:
             self.process() #operation
             self.compileTerm()
         self.out.write("</expression>\n")
+
+    def compileTerm(self):
+        self.out.write("<term>\n")
+        if self.tokenizer.curtoken == "(": #(expression)
+            self.process() #(
+            self.compileExpression()
+            self.process() #)
+        elif self.tokenizer.curtoken in ("-","~"): #unaryOp term
+            self.process() #-/~
+            self.compileTerm()
+        else:
+            self.process()
+            if self.tokenizer.curtoken == "[": #[expression]
+                self.process() #[
+                self.compileExpression()
+                self.process()#]
+            elif self.tokenizer.curtoken in ("(","."): #subroutineCall
+                self.compileSubroutineCall()
+        self.out.write("</term>\n")
+
+    def compileExpressionList(self):
+        self.out.write("<expressionList>\n")
+        if self.tokenizer.curtoken != ")":
+            self.compileExpression()
+            while self.tokenizer.curtoken == ",":
+                self.process()
+                self.compileExpression()
+        self.out.write("</expressionList>\n")
