@@ -46,4 +46,110 @@ class CompilationEngine:
         self.out.write("</subroutineDec>\n")
 
     def compileParameterList(self):
-        
+        self.out.write("<parameterList>\n")
+        while self.tokenizer.curtoken != ")":
+            self.process()
+        self.out.write("</paramaterList>\n")
+
+    def compileSubroutineBody(self):
+        self.out.write("<subroutineBody>\n")
+        self.process() #{
+        while self.tokenizer.curtoken == "var":
+            self.compileVarDec()
+        self.compileStatements()
+        self.process() #}
+        self.out.write("</subroutineBody>\n")
+
+    def compileVarDec(self):
+        self.out.write("<varDec>\n")
+        self.process() #var
+        self.process() #type
+        self.process() #varName
+        while self.tokenizer.curtoken == ",":
+            self.process() #,
+            self.process() #varName
+        self.process() #;
+        self.out.write("</varDec>\n")
+
+    def compileStatements(self):
+        self.out.write("<statements>\n")
+        while self.tokenizer.curtoken in ("let","if","while","do","return"):
+            match self.tokenizer.curtoken:
+                case "let": self.compileLet()
+                case "if": self.compileIf()
+                case "while": self.compileWhile()
+                case "do": self.compileDo()
+                case "return": self.compileReturn()
+        self.out.write("</statements>\n")
+
+    def compileLet(self):
+        self.out.write("<letStatement>\n")
+        self.process() #let
+        self.process() #varName
+        if self.tokenizer.curtoken == "[":
+            self.process() #[
+            self.compileExpression() #index
+            self.process() #]
+        self.process() #=
+        self.compileExpression() #value
+        self.process() #;
+        self.out.write("</letStatement>\n")
+
+    def compileIf(self):
+        self.out.write("<ifStatement>\n")
+        self.process() #if
+        self.process() #(
+        self.compileExpression()
+        self.process() #)
+        self.process() #{
+        self.compileStatements()
+        self.process() #}
+        if self.tokenizer.curtoken == "else":
+            self.process() #else
+            self.process() #{
+            self.compileStatements()
+            self.process() #}
+        self.out.write("</ifStatement>\n")
+
+    def compileWhile(self):
+        self.out.write("<whileStatement>\n")
+        self.process() #while
+        self.process() #(
+        self.compileExpression()
+        self.process() #)
+        self.process() #{
+        self.compileStatements()
+        self.process() #}
+        self.out.write("</whileStatement>\n")
+
+    def compileDo(self):
+        self.out.write("<doStatement>\n")
+        self.process() #do
+        self.process() #funcName
+        self.compileSubroutineCall()
+        self.process() #;
+        self.out.write("</doStatement>\n")
+
+    def compileSubroutineCall(self):
+        if self.tokenizer.curtoken == ".":
+            self.process() #.
+            self.process() #subroutineName
+        self.process() #(
+        self.compileExpressionList()
+        self.process() #)
+
+    def compileReturn(self):
+        self.out.write("<returnStatement>\n")
+        self.process() #return
+        if self.tokenizer.curtoken != ";":
+            self.compileExpression()
+        self.process() #;
+        self.out.write("</returnStatement>\n")
+
+    def compileExpression(self):
+        self.out.write("<expression>\n")
+        self.compileTerm()
+        while self.tokenizer.curtoken in ("+","-","*","/","&","|","<",">","="):
+            self.process() #operation
+            self.compileTerm()
+        self.out.write("</expression>\n")
